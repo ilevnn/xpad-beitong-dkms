@@ -33,6 +33,8 @@ Makefile 读取目标 `KDIR/.config` 选择 Clang（`LLVM=1`）或 GCC。手动�
 
 2026 年 12 月 1 日，KP40A 在 `7.3.6-3-cachyos` 上从接收器待机的 `20dd:5127` 切换为连接后的 `20bc:5127`。游戏接口绑定 `xpad`，驻留模块指纹与 1.4-2 的磁盘模块一致。操作者分别感受到了强、弱主马达震动。设备已声明按键、轴和震动能力，按键、摇杆与扳机事件、重连、重启及冷启动仍待实测。[Issue #7 真机记录](https://github.com/675076143/xpad-beitong-dkms/issues/7#issuecomment-7285379987)
 
+> **2026-12-06 修复**：原补丁在 `xpad_start_input()` 的 `XTYPE_XBOX360` 分支只调用 `xpad_prepare_next_init_packet()`，它仅把 init 包拷进 `odata` 缓冲区，**不提交 URB**。北通手柄的 4 条 GIP init 包因此永远发不出去，要等用户触发震动（`xpad_play_effect` → `xpad_try_sending_next_out_packet`）才顺带发出，且此时 `init_seq` 已错位，首包丢失。这解释了「震动能用、按键/摇杆/扳机不行」的现象。修复改为 `xpad->init_seq = 0; xpad_try_sending_next_out_packet(xpad);`，与 XBOXONE 分支的 `xpad_start_xbox_one()` 一致。三份补丁（7.3.3 / 7.3.4 / 6.18.60）同步修改，`PKGBUILD` 与 `.SRCINFO` 的 SHA-256 已更新。
+
 KP70C1 Mint 的报告者已提供 USB 描述符。接收器待机为 `20dd:518b`、连接后为 `20bc:518b`，手动添加 ID 后仍无法使用。该型号还需采集实际驱动绑定、输入事件和初始化协议。详见 [Issue #2](https://github.com/675076143/xpad-beitong-dkms/issues/2)、[KP70C1 验证步骤](https://github.com/675076143/xpad-beitong-dkms/blob/master/KP70C1-VALIDATION.md)和 [Issue #1 的外部补丁调查](https://github.com/675076143/xpad-beitong-dkms/blob/master/docs/runtime-investigation.md)。
 
 感谢 ilevnn 在 [PR #3](https://github.com/675076143/xpad-beitong-dkms/pull/3)、[PR #4](https://github.com/675076143/xpad-beitong-dkms/pull/4) 和 [PR #5](https://github.com/675076143/xpad-beitong-dkms/pull/5) 报告 GCC 构建、源码打包和重启问题。也感谢 MrDreadWolf 在 [Issue #2](https://github.com/675076143/xpad-beitong-dkms/issues/2) 提供 KP70C1 采集记录，以及 EvernightFedora 在 [Issue #1](https://github.com/675076143/xpad-beitong-dkms/issues/1) 提供 Fedora 补丁来源。

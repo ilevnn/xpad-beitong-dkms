@@ -89,7 +89,7 @@
  		return false;
  
  	/*
-@@ -1833,6 +1874,15 @@
+@@ -1833,6 +1874,16 @@
  		}
  	}
  	if (xpad->xtype == XTYPE_XBOX360) {
@@ -99,13 +99,14 @@
 +		 */
 +		{
 +			guard(spinlock_irqsave)(&xpad->odata_lock);
-+			xpad_prepare_next_init_packet(xpad);
++			xpad->init_seq = 0;
++			xpad_try_sending_next_out_packet(xpad);
 +		}
 +
  		/*
  		 * Some third-party controllers Xbox 360-style controllers
  		 * require this message to finish initialization.
-@@ -2129,6 +2179,8 @@
+@@ -2129,6 +2180,8 @@
  	xpad->name = xpad_device[i].name;
  	if (xpad_device[i].flags & FLAG_DELAY_INIT)
  		xpad->delay_init = true;
